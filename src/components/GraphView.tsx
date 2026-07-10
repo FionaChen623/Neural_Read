@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import * as d3 from 'd3';
-import { ZoomIn, ZoomOut, Maximize2, Link2 } from 'lucide-react';
+import { ZoomIn, ZoomOut, Maximize2, Link2, MousePointer2 } from 'lucide-react';
 import type { Book, Connection } from '@/types';
 import { categoryInfo } from '@/data/mockData';
 
@@ -36,6 +36,7 @@ export function GraphView({ books, connections, onSelectBook, onAddConnection, s
   const [selectedNodes, setSelectedNodes] = useState<string[]>([]);
   const [scale, setScale] = useState(1);
   const [tooltip, setTooltip] = useState<{ x: number; y: number; book?: Book; connection?: Connection } | null>(null);
+  const [isConnectMode, setIsConnectMode] = useState(false);
 
   const handleZoom = useCallback((delta: number) => {
     setScale(prev => Math.max(0.3, Math.min(2, prev + delta)));
@@ -44,8 +45,16 @@ export function GraphView({ books, connections, onSelectBook, onAddConnection, s
   const handleReset = useCallback(() => {
     setScale(1);
     setSelectedNodes([]);
+    setIsConnectMode(false);
     onSelectBook(null);
   }, [onSelectBook]);
+
+  const toggleConnectMode = useCallback(() => {
+    setIsConnectMode(prev => !prev);
+    if (!isConnectMode) {
+      setSelectedNodes([]);
+    }
+  }, [isConnectMode]);
 
   useEffect(() => {
     if (!svgRef.current) return;
@@ -92,10 +101,10 @@ export function GraphView({ books, connections, onSelectBook, onAddConnection, s
     nodes.forEach(node => nodeMap.set(node.id, node));
 
     const simulation = d3.forceSimulation<GraphNode>(nodes)
-      .force('link', d3.forceLink<GraphNode, GraphLink>(links).id(d => d.id).distance(d => 200 - (d.weight || 0.5) * 100))
-      .force('charge', d3.forceManyBody().strength(-300))
+      .force('link', d3.forceLink<GraphNode, GraphLink>(links).id(d => d.id).distance(d => 250 - (d.weight || 0.5) * 100))
+      .force('charge', d3.forceManyBody().strength(-400))
       .force('center', d3.forceCenter(0, 0))
-      .force('collision', d3.forceCollide().radius(40))
+      .force('collision', d3.forceCollide().radius(60))
       .force('category', d3.forceX<GraphNode>((d) => categoryCenters[d.category].x).strength(0.1))
       .force('categoryY', d3.forceY<GraphNode>((d) => categoryCenters[d.category].y).strength(0.1));
 
@@ -104,62 +113,58 @@ export function GraphView({ books, connections, onSelectBook, onAddConnection, s
       .data(links)
       .join('line')
       .attr('stroke', '#B8A89A')
-      .attr('stroke-width', (d) => (d.weight || 0.5) * 2)
-      .attr('opacity', 0.6);
-
-    const linkLabels = g.append('g')
-      .selectAll('text')
-      .data(links.filter((d) => d.annotation))
-      .join('text')
-      .attr('font-size', '12px')
-      .attr('fill', '#8A827E')
-      .style('pointer-events', 'none')
-      .text((d) => d.annotation || '');
+      .attr('stroke-width', (d) => (d.weight || 0.5) * 2.5)
+      .attr('opacity', 0.5);
 
     const nodeGroup = g.append('g')
       .selectAll('g')
       .data(nodes)
       .join('g')
-      .attr('cursor', 'pointer');
+      .attr('cursor', isConnectMode ? 'crosshair' : 'pointer');
 
     nodeGroup.append('circle')
-      .attr('r', 22)
-      .attr('fill', (d) => `${d.categoryColor}30`)
-      .attr('stroke', (d) => d.categoryColor)
-      .attr('stroke-width', (d) => selectedBookId === d.id || selectedNodes.includes(d.id) ? 3 : 2);
+      .attr('r', 28)
+      .attr('fill', (d) => `${d.categoryColor}25`)
+      .attr('stroke', (d) => {
+        if (selectedBookId === d.id) return '#5C5552';
+        if (selectedNodes.includes(d.id)) return '#5C5552';
+        return d.categoryColor;
+      })
+      .attr('stroke-width', (d) => {
+        if (selectedBookId === d.id) return 4;
+        if (selectedNodes.includes(d.id)) return 4;
+        return 2.5;
+      });
 
     nodeGroup.append('text')
-      .attr('font-size', '10px')
-      .attr('fill', (d) => d.categoryColor)
+      .attr('font-size', '14px')
+      .attr('font-weight', 500)
+      .attr('fill', '#333333')
       .attr('text-anchor', 'middle')
-      .attr('dy', '-5px')
-      .text((d) => d.title.slice(0, 4));
-
-    nodeGroup.append('text')
-      .attr('font-size', '8px')
-      .attr('fill', '#8A827E')
-      .attr('text-anchor', 'middle')
-      .attr('dy', '10px')
+      .attr('dy', '5px')
+      .style('pointer-events', 'none')
       .text((d) => d.title.slice(0, 6));
 
     nodeGroup.on('click', function(_event, d) {
       const clickedBook = books.find(b => b.id === d.id);
       if (!clickedBook) return;
 
-      onSelectBook(clickedBook);
-
-      setSelectedNodes(prev => {
-        if (prev.includes(d.id)) {
-          return prev.filter(id => id !== d.id);
-        } else {
-          const newSelected = [...prev, d.id];
-          if (newSelected.length === 2) {
-            onAddConnection(newSelected[0], newSelected[1]);
-            return [];
+      if (isConnectMode) {
+        setSelectedNodes(prev => {
+          if (prev.includes(d.id)) {
+            return prev.filter(id => id !== d.id);
+          } else {
+            const newSelected = [...prev, d.id];
+            if (newSelected.length === 2) {
+              onAddConnection(newSelected[0], newSelected[1]);
+              return [];
+            }
+            return newSelected;
           }
-          return newSelected;
-        }
-      });
+        });
+      } else {
+        onSelectBook(clickedBook);
+      }
     });
 
     link.on('mouseenter', function(event, d) {
@@ -186,8 +191,11 @@ export function GraphView({ books, connections, onSelectBook, onAddConnection, s
     });
 
     svg.on('click', () => {
-      setSelectedNodes([]);
-      onSelectBook(null);
+      if (isConnectMode) {
+        setSelectedNodes([]);
+      } else {
+        onSelectBook(null);
+      }
     });
 
     simulation.on('tick', () => {
@@ -208,23 +216,13 @@ export function GraphView({ books, connections, onSelectBook, onAddConnection, s
         return target?.y ?? 0;
       });
 
-      linkLabels.attr('x', (d) => {
-        const source = typeof d.source === 'object' ? d.source : nodeMap.get(d.source as string);
-        const target = typeof d.target === 'object' ? d.target : nodeMap.get(d.target as string);
-        return ((source?.x ?? 0) + (target?.x ?? 0)) / 2;
-      }).attr('y', (d) => {
-        const source = typeof d.source === 'object' ? d.source : nodeMap.get(d.source as string);
-        const target = typeof d.target === 'object' ? d.target : nodeMap.get(d.target as string);
-        return ((source?.y ?? 0) + (target?.y ?? 0)) / 2 - 10;
-      });
-
       nodeGroup.attr('transform', (d) => `translate(${d.x}, ${d.y})`);
     });
 
     return () => {
       simulation.stop();
     };
-  }, [books, connections, selectedBookId, selectedNodes, scale, onSelectBook, onAddConnection]);
+  }, [books, connections, selectedBookId, selectedNodes, scale, onSelectBook, onAddConnection, isConnectMode]);
 
   return (
     <div className="relative w-full h-full">
@@ -247,50 +245,70 @@ export function GraphView({ books, connections, onSelectBook, onAddConnection, s
         >
           <Maximize2 size={18} className="text-morandi-text" />
         </button>
+        <button
+          onClick={toggleConnectMode}
+          className={`
+            flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-all
+            ${isConnectMode
+              ? 'bg-morandi-accent text-white shadow-md'
+              : 'bg-morandi-card text-morandi-textLight hover:bg-morandi-accent/20'
+            }
+          `}
+        >
+          <Link2 size={16} />
+          {isConnectMode ? '退出关联' : '关联模式'}
+        </button>
       </div>
 
       <div className="absolute top-4 left-4 z-10 bg-morandi-card/90 backdrop-blur rounded-lg p-4">
         <h3 className="text-sm font-medium text-morandi-text mb-2">操作提示</h3>
         <ul className="text-xs text-morandi-textLight space-y-1">
           <li>• 点击节点查看书籍详情</li>
-          <li>• 选中两个节点创建关联</li>
+          <li>• <strong className="text-morandi-accent">关联模式</strong>：选中两个节点创建关联</li>
           <li>• 悬停连线查看批注</li>
           <li>• 滚轮缩放视图</li>
         </ul>
       </div>
 
-      {selectedNodes.length > 0 && (
+      {isConnectMode && selectedNodes.length > 0 && (
         <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 bg-morandi-accent text-white px-4 py-2 rounded-lg text-sm">
-          <Link2 size={16} className="inline mr-2" />
+          <MousePointer2 size={16} className="inline mr-2" />
           已选中 {selectedNodes.length}/2 个节点，点击下一个节点创建关联
         </div>
       )}
 
       <svg
         ref={svgRef}
-        className="w-full h-full cursor-crosshair"
-        style={{ background: '#F5F3EF' }}
+        className="w-full h-full"
+        style={{ background: '#F5F3EF', cursor: isConnectMode ? 'crosshair' : 'pointer' }}
       />
 
       {tooltip && (
         <div
-          className="fixed bg-morandi-card/95 backdrop-blur rounded-lg shadow-xl p-3 z-50 pointer-events-none max-w-xs"
-          style={{ left: tooltip.x + 10, top: tooltip.y + 10 }}
+          className="fixed bg-white/98 backdrop-blur-sm rounded-xl shadow-2xl p-4 z-50 pointer-events-none max-w-xs border border-morandi-accent/20"
+          style={{ 
+            left: Math.min(tooltip.x + 15, window.innerWidth - 340), 
+            top: tooltip.y + 15,
+            boxShadow: '0 10px 40px rgba(0,0,0,0.1)'
+          }}
         >
           {tooltip.book ? (
             <>
-              <h4 className="font-medium text-morandi-text">{tooltip.book.title}</h4>
+              <h4 className="font-medium text-morandi-text text-base">{tooltip.book.title}</h4>
               {tooltip.book.author && (
-                <p className="text-sm text-morandi-textLight">{tooltip.book.author}</p>
+                <p className="text-sm text-morandi-textLight mt-1">{tooltip.book.author}</p>
               )}
               {tooltip.book.inspiration && (
-                <p className="text-xs text-morandi-textLight mt-2 italic">"{tooltip.book.inspiration}"</p>
+                <p className="text-sm text-morandi-textLight mt-2 leading-relaxed">"{tooltip.book.inspiration}"</p>
               )}
             </>
           ) : tooltip.connection ? (
             <>
-              <h4 className="font-medium text-morandi-text">关联批注</h4>
-              <p className="text-sm text-morandi-textLight mt-1">{tooltip.connection.annotation}</p>
+              <div className="flex items-center gap-2 mb-2">
+                <div className="w-2 h-2 rounded-full bg-morandi-accent" />
+                <h4 className="font-medium text-morandi-text text-sm">关联批注</h4>
+              </div>
+              <p className="text-sm text-morandi-textLight leading-relaxed">{tooltip.connection.annotation}</p>
             </>
           ) : null}
         </div>
