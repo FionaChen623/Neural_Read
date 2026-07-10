@@ -6,22 +6,23 @@ import { BookDetail } from './components/BookDetail';
 import { AddBookModal } from './components/AddBookModal';
 import { AddConnectionModal } from './components/AddConnectionModal';
 import { CategoryManager } from './components/CategoryManager';
+import { useLocalStorage } from './hooks/useLocalStorage';
 import type { Book, Connection, CategoryInfo } from './types';
 import { mockBooks, mockConnections, categoryInfo, initialTagLibrary } from './data/mockData';
 
 type ViewMode = 'kanban' | 'graph';
 
 function App() {
-  const [books, setBooks] = useState<Book[]>(mockBooks);
-  const [connections, setConnections] = useState<Connection[]>(mockConnections);
+  const [books, setBooks] = useLocalStorage<Book[]>('my-books', mockBooks);
+  const [connections, setConnections] = useLocalStorage<Connection[]>('my-connections', mockConnections);
   const [viewMode, setViewMode] = useState<ViewMode>('kanban');
   const [selectedBook, setSelectedBook] = useState<Book | null>(null);
   const [isAddBookModalOpen, setIsAddBookModalOpen] = useState(false);
   const [isAddConnectionModalOpen, setIsAddConnectionModalOpen] = useState(false);
   const [connectionBooks, setConnectionBooks] = useState<[Book, Book] | null>(null);
   const [editingBook, setEditingBook] = useState<Book | null>(null);
-  const [categories, setCategories] = useState<CategoryInfo[]>(Object.values(categoryInfo));
-  const [tagLibrary, setTagLibrary] = useState<string[]>(initialTagLibrary);
+  const [categories, setCategories] = useLocalStorage<CategoryInfo[]>('my-categories', Object.values(categoryInfo));
+  const [tagLibrary, setTagLibrary] = useLocalStorage<string[]>('my-tags', initialTagLibrary);
   const [isCategoryManagerOpen, setIsCategoryManagerOpen] = useState(false);
 
   const categoryRecord = useMemo(() => {
