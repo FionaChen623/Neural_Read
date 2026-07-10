@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import * as d3 from 'd3';
 import { ZoomIn, ZoomOut, Maximize2, Link2, MousePointer2 } from 'lucide-react';
 import type { Book, Connection } from '@/types';
-import { categoryInfo } from '@/data/mockData';
+import type { CategoryInfo } from '@/types';
 
 interface GraphNode {
   id: string;
@@ -29,9 +29,10 @@ interface GraphViewProps {
   onSelectBook: (book: Book | null) => void;
   onAddConnection: (from: string, to: string) => void;
   selectedBookId?: string;
+  categoryRecord: Record<string, CategoryInfo>;
 }
 
-export function GraphView({ books, connections, onSelectBook, onAddConnection, selectedBookId }: GraphViewProps) {
+export function GraphView({ books, connections, onSelectBook, onAddConnection, selectedBookId, categoryRecord }: GraphViewProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [selectedNodes, setSelectedNodes] = useState<string[]>([]);
   const [scale, setScale] = useState(1);
@@ -62,7 +63,7 @@ export function GraphView({ books, connections, onSelectBook, onAddConnection, s
     const svg = d3.select(svgRef.current);
     const container = svgRef.current.parentElement;
     if (!container) return;
-    
+
     const width = container.clientWidth;
     const height = container.clientHeight;
 
@@ -80,14 +81,18 @@ export function GraphView({ books, connections, onSelectBook, onAddConnection, s
       other: { x: 300, y: 0 },
     };
 
+    const getCategoryCenter = (category: string) => {
+      return categoryCenters[category] || { x: 0, y: 0 };
+    };
+
     const nodes: GraphNode[] = books.map(book => ({
       id: book.id,
       title: book.title,
       author: book.author,
       category: book.category,
-      categoryColor: categoryInfo[book.category].color,
-      x: categoryCenters[book.category].x + (Math.random() - 0.5) * 100,
-      y: categoryCenters[book.category].y + (Math.random() - 0.5) * 100,
+      categoryColor: categoryRecord[book.category]?.color || '#B8A89A',
+      x: getCategoryCenter(book.category).x + (Math.random() - 0.5) * 100,
+      y: getCategoryCenter(book.category).y + (Math.random() - 0.5) * 100,
     }));
 
     const links: GraphLink[] = connections.map(conn => ({
@@ -105,8 +110,8 @@ export function GraphView({ books, connections, onSelectBook, onAddConnection, s
       .force('charge', d3.forceManyBody().strength(-400))
       .force('center', d3.forceCenter(0, 0))
       .force('collision', d3.forceCollide().radius(60))
-      .force('category', d3.forceX<GraphNode>((d) => categoryCenters[d.category].x).strength(0.1))
-      .force('categoryY', d3.forceY<GraphNode>((d) => categoryCenters[d.category].y).strength(0.1));
+      .force('category', d3.forceX<GraphNode>((d) => getCategoryCenter(d.category).x).strength(0.1))
+      .force('categoryY', d3.forceY<GraphNode>((d) => getCategoryCenter(d.category).y).strength(0.1));
 
     const link = g.append('g')
       .selectAll('line')
@@ -171,8 +176,8 @@ export function GraphView({ books, connections, onSelectBook, onAddConnection, s
     link.on('mouseenter', function(event, d) {
       const sourceId = typeof d.source === 'object' ? d.source.id : d.source;
       const targetId = typeof d.target === 'object' ? d.target.id : d.target;
-      const connection = connections.find(c => 
-        (c.from === sourceId && c.to === targetId) || 
+      const connection = connections.find(c =>
+        (c.from === sourceId && c.to === targetId) ||
         (c.from === targetId && c.to === sourceId)
       );
       if (connection) {
@@ -223,7 +228,7 @@ export function GraphView({ books, connections, onSelectBook, onAddConnection, s
     return () => {
       simulation.stop();
     };
-  }, [books, connections, selectedBookId, selectedNodes, scale, onSelectBook, onAddConnection, isConnectMode]);
+  }, [books, connections, selectedBookId, selectedNodes, scale, onSelectBook, onAddConnection, isConnectMode, categoryRecord]);
 
   return (
     <div className="relative w-full h-full">
@@ -287,8 +292,8 @@ export function GraphView({ books, connections, onSelectBook, onAddConnection, s
       {tooltip && (
         <div
           className="fixed bg-white/98 backdrop-blur-sm rounded-xl shadow-2xl p-4 z-50 pointer-events-none max-w-xs border border-morandi-accent/20"
-          style={{ 
-            left: Math.min(tooltip.x + 15, window.innerWidth - 340), 
+          style={{
+            left: Math.min(tooltip.x + 15, window.innerWidth - 340),
             top: tooltip.y + 15,
             boxShadow: '0 10px 40px rgba(0,0,0,0.1)'
           }}

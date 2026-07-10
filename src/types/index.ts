@@ -1,4 +1,4 @@
-export type Category = 'art' | 'ai' | 'investment' | 'literature' | 'science' | 'history' | 'other';
+export type Category = string;
 
 export interface Book {
   id: string;
@@ -8,6 +8,7 @@ export interface Book {
   tags?: string[];
   inspiration?: string;
   readDate?: string;
+  source?: string;
 }
 
 export interface Connection {

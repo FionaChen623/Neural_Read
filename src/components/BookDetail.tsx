@@ -1,23 +1,24 @@
-import { X, BookOpen, Calendar, Tag, Link2 } from 'lucide-react';
+import { X, BookOpen, Calendar, Tag, Link2, Link as LinkIcon } from 'lucide-react';
 import type { Book, Connection } from '@/types';
-import { categoryInfo } from '@/data/mockData';
+import type { CategoryInfo } from '@/types';
 
 interface BookDetailProps {
   book: Book;
   connections: Connection[];
   books: Book[];
   onClose: () => void;
+  categoryRecord: Record<string, CategoryInfo>;
 }
 
-export function BookDetail({ book, connections, books, onClose }: BookDetailProps) {
-  const category = categoryInfo[book.category];
+export function BookDetail({ book, connections, books, onClose, categoryRecord }: BookDetailProps) {
+  const category = categoryRecord[book.category];
   const relatedConnections = connections.filter(
-    c => c.from === book.id || c.to === book.id
+    (c) => c.from === book.id || c.to === book.id
   );
 
   const getRelatedBook = (conn: Connection) => {
     const relatedId = conn.from === book.id ? conn.to : conn.from;
-    return books.find(b => b.id === relatedId);
+    return books.find((b) => b.id === relatedId);
   };
 
   return (
@@ -26,9 +27,9 @@ export function BookDetail({ book, connections, books, onClose }: BookDetailProp
         <div className="flex items-center gap-3">
           <div
             className="w-10 h-12 rounded-lg flex items-center justify-center"
-            style={{ backgroundColor: `${category.color}20` }}
+            style={{ backgroundColor: `${category?.color || '#B8A89A'}20` }}
           >
-            <BookOpen size={20} style={{ color: category.color }} />
+            <BookOpen size={20} style={{ color: category?.color || '#B8A89A' }} />
           </div>
           <div>
             <h2 className="font-medium text-morandi-text">{book.title}</h2>
@@ -46,12 +47,12 @@ export function BookDetail({ book, connections, books, onClose }: BookDetailProp
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <span
             className="px-3 py-1 rounded-full text-sm text-white"
-            style={{ backgroundColor: category.color }}
+            style={{ backgroundColor: category?.color || '#B8A89A' }}
           >
-            {category.name}
+            {category?.name || book.category}
           </span>
           {book.readDate && (
             <div className="flex items-center gap-1 text-sm text-morandi-textLight">
@@ -60,6 +61,18 @@ export function BookDetail({ book, connections, books, onClose }: BookDetailProp
             </div>
           )}
         </div>
+
+        {book.source && (
+          <div className="bg-morandi-bg rounded-xl p-4">
+            <h3 className="text-sm font-medium text-morandi-text mb-1 flex items-center gap-1">
+              <LinkIcon size={14} />
+              来源与资料
+            </h3>
+            <p className="text-sm text-morandi-textLight leading-relaxed">
+              {book.source}
+            </p>
+          </div>
+        )}
 
         {book.inspiration && (
           <div className="bg-morandi-bg rounded-xl p-4">
@@ -76,7 +89,7 @@ export function BookDetail({ book, connections, books, onClose }: BookDetailProp
               标签
             </h3>
             <div className="flex flex-wrap gap-2">
-              {book.tags.map(tag => (
+              {book.tags.map((tag) => (
                 <span
                   key={tag}
                   className="px-3 py-1 bg-morandi-bg rounded-full text-sm text-morandi-textLight"
@@ -95,10 +108,10 @@ export function BookDetail({ book, connections, books, onClose }: BookDetailProp
               关联书籍 ({relatedConnections.length})
             </h3>
             <div className="space-y-2">
-              {relatedConnections.map(conn => {
+              {relatedConnections.map((conn) => {
                 const relatedBook = getRelatedBook(conn);
                 if (!relatedBook) return null;
-                const relatedCategory = categoryInfo[relatedBook.category];
+                const relatedCategory = categoryRecord[relatedBook.category];
                 const isFrom = conn.from === book.id;
                 return (
                   <div
@@ -107,9 +120,9 @@ export function BookDetail({ book, connections, books, onClose }: BookDetailProp
                   >
                     <div
                       className="w-8 h-10 rounded flex items-center justify-center flex-shrink-0"
-                      style={{ backgroundColor: `${relatedCategory.color}20` }}
+                      style={{ backgroundColor: `${relatedCategory?.color || '#B8A89A'}20` }}
                     >
-                      <BookOpen size={16} style={{ color: relatedCategory.color }} />
+                      <BookOpen size={16} style={{ color: relatedCategory?.color || '#B8A89A' }} />
                     </div>
                     <div className="flex-1">
                       <div className="flex items-center gap-2">

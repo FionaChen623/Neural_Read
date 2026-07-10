@@ -10,6 +10,12 @@ export const categoryInfo: Record<string, CategoryInfo> = {
   other: { name: '其他', color: '#B8A89A', key: 'other' },
 };
 
+export const initialTagLibrary: string[] = [
+  '艺术史', '西方艺术', '心理学', '决策', '历史', '人类学',
+  '机器学习', '神经网络', '投资', '思维', '魔幻现实主义', '家族',
+  '设计', '编程', '软件工程', '科幻', '宇宙', '人生', '艺术',
+];
+
 export const mockBooks: Book[] = [
   {
     id: '1',
@@ -19,6 +25,7 @@ export const mockBooks: Book[] = [
     tags: ['艺术史', '西方艺术'],
     inspiration: '艺术不是美的堆砌，而是人类对世界的理解和表达。每一幅画都是艺术家眼中的宇宙。',
     readDate: '2024-01-15',
+    source: '微信读书',
   },
   {
     id: '2',
@@ -28,6 +35,7 @@ export const mockBooks: Book[] = [
     tags: ['心理学', '决策'],
     inspiration: '我们的大脑有两个系统，一个快速直觉，一个缓慢理性。大多数时候我们依赖前者，但重要的决定需要后者。',
     readDate: '2024-02-20',
+    source: '豆瓣推荐',
   },
   {
     id: '3',
@@ -37,6 +45,7 @@ export const mockBooks: Book[] = [
     tags: ['历史', '人类学'],
     inspiration: '人类从认知革命到科学革命，每一次飞跃都是想象力的胜利。我们生活在一个虚构的世界里。',
     readDate: '2024-03-10',
+    source: '朋友推荐',
   },
   {
     id: '4',
@@ -46,6 +55,7 @@ export const mockBooks: Book[] = [
     tags: ['机器学习', '神经网络'],
     inspiration: '神经网络的本质是模仿人脑的连接方式，但又超越了人脑的局限。数据是燃料，计算是引擎。',
     readDate: '2024-04-05',
+    source: '课程参考资料',
   },
   {
     id: '5',
@@ -55,6 +65,7 @@ export const mockBooks: Book[] = [
     tags: ['投资', '思维'],
     inspiration: '多元思维模型是理解世界的钥匙。投资不是赌博，而是对商业本质的深刻理解。',
     readDate: '2024-05-12',
+    source: '书店偶遇',
   },
   {
     id: '6',
@@ -64,6 +75,7 @@ export const mockBooks: Book[] = [
     tags: ['魔幻现实主义', '家族'],
     inspiration: '时间是一个循环，历史总是重演。孤独是人类永恒的主题，也是人类最深刻的体验。',
     readDate: '2024-06-18',
+    source: '图书馆',
   },
   {
     id: '7',
@@ -73,6 +85,7 @@ export const mockBooks: Book[] = [
     tags: ['设计', '心理学'],
     inspiration: '好的设计是隐形的，它让用户自然而然地完成任务。设计的本质是解决问题。',
     readDate: '2024-07-03',
+    source: '专业教材',
   },
   {
     id: '8',
@@ -82,6 +95,7 @@ export const mockBooks: Book[] = [
     tags: ['投资', '人生'],
     inspiration: '成功的关键在于建立一套原则，并严格遵守它们。痛苦+反思=进步。',
     readDate: '2024-08-22',
+    source: '得到App',
   },
   {
     id: '9',
@@ -91,6 +105,7 @@ export const mockBooks: Book[] = [
     tags: ['科幻', '宇宙'],
     inspiration: '宇宙的黑暗森林法则揭示了文明之间的本质关系。弱小和无知不是生存的障碍，傲慢才是。',
     readDate: '2024-09-15',
+    source: 'Kindle商店',
   },
   {
     id: '10',
@@ -100,6 +115,7 @@ export const mockBooks: Book[] = [
     tags: ['历史', '人类学'],
     inspiration: '文明的发展不是由种族决定的，而是由地理环境决定的。历史有其必然性。',
     readDate: '2024-10-08',
+    source: '知乎推荐',
   },
   {
     id: '11',
@@ -109,6 +125,7 @@ export const mockBooks: Book[] = [
     tags: ['编程', '软件工程'],
     inspiration: '好的代码是写给人看的，而不是写给机器看的。编程是一种表达艺术。',
     readDate: '2024-11-20',
+    source: '技术博客',
   },
   {
     id: '12',
@@ -118,6 +135,7 @@ export const mockBooks: Book[] = [
     tags: ['艺术', '人生'],
     inspiration: '每个人心中都有一个月亮，但大多数人选择了六便士。真正的勇气是追随内心的声音。',
     readDate: '2024-12-05',
+    source: '微信读书',
   },
 ];
 
