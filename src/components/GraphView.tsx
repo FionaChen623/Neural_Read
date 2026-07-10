@@ -145,7 +145,8 @@ export function GraphView({ books, connections, onSelectBook, onAddConnection, s
       .style('pointer-events', 'none')
       .text((d) => d.title.slice(0, 6));
 
-    nodeGroup.on('click', function(_event, d) {
+    nodeGroup.on('click', function(event, d) {
+      event.stopPropagation();
       const clickedBook = books.find(b => b.id === d.id);
       if (!clickedBook) return;
 
