@@ -304,8 +304,8 @@ export function GraphView({ books, connections, onSelectBook, onAddConnection, s
               {tooltip.book.author && (
                 <p className="text-sm text-morandi-textLight mt-1">{tooltip.book.author}</p>
               )}
-              {tooltip.book.inspiration && (
-                <p className="text-sm text-morandi-textLight mt-2 leading-relaxed">"{tooltip.book.inspiration}"</p>
+              {tooltip.book.summary && (
+                <p className="text-sm text-morandi-textLight mt-2 leading-relaxed italic">"{tooltip.book.summary}"</p>
               )}
             </>
           ) : tooltip.connection ? (

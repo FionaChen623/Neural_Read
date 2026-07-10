@@ -19,6 +19,7 @@ function App() {
   const [isAddBookModalOpen, setIsAddBookModalOpen] = useState(false);
   const [isAddConnectionModalOpen, setIsAddConnectionModalOpen] = useState(false);
   const [connectionBooks, setConnectionBooks] = useState<[Book, Book] | null>(null);
+  const [editingBook, setEditingBook] = useState<Book | null>(null);
   const [categories, setCategories] = useState<CategoryInfo[]>(Object.values(categoryInfo));
   const [tagLibrary, setTagLibrary] = useState<string[]>(initialTagLibrary);
   const [isCategoryManagerOpen, setIsCategoryManagerOpen] = useState(false);
@@ -48,6 +49,26 @@ function App() {
         return newTags;
       });
     }
+  }, []);
+
+  const handleEditBook = useCallback((book: Book) => {
+    setBooks((prev) => prev.map((b) => (b.id === book.id ? book : b)));
+    setSelectedBook(book);
+    if (book.tags) {
+      setTagLibrary((prev) => {
+        const newTags = [...prev];
+        book.tags!.forEach((t) => {
+          if (!newTags.includes(t)) newTags.push(t);
+        });
+        return newTags;
+      });
+    }
+  }, []);
+
+  const handleDeleteBook = useCallback((id: string) => {
+    setBooks((prev) => prev.filter((b) => b.id !== id));
+    setConnections((prev) => prev.filter((c) => c.from !== id && c.to !== id));
+    setSelectedBook(null);
   }, []);
 
   const handleUpdateCategories = useCallback((newCategories: CategoryInfo[]) => {
@@ -130,7 +151,7 @@ function App() {
           <KanbanView
             books={books}
             onBookClick={setSelectedBook}
-            onAddBook={() => setIsAddBookModalOpen(true)}
+            onAddBook={() => { setEditingBook(null); setIsAddBookModalOpen(true); }}
             selectedBookId={selectedBook?.id}
             categories={categories}
             categoryRecord={categoryRecord}
@@ -157,16 +178,26 @@ function App() {
           books={books}
           onClose={() => setSelectedBook(null)}
           categoryRecord={categoryRecord}
+          onEdit={(book) => { setEditingBook(book); setIsAddBookModalOpen(true); }}
+          onDelete={handleDeleteBook}
         />
       )}
 
       <AddBookModal
         isOpen={isAddBookModalOpen}
-        onClose={() => setIsAddBookModalOpen(false)}
-        onSubmit={handleAddBook}
+        onClose={() => { setIsAddBookModalOpen(false); setEditingBook(null); }}
+        onSubmit={(book) => {
+          if (editingBook) {
+            handleEditBook(book);
+          } else {
+            handleAddBook(book);
+          }
+          setEditingBook(null);
+        }}
         categories={categories}
         tagLibrary={tagLibrary}
         onUpdateTagLibrary={setTagLibrary}
+        editBook={editingBook}
       />
 
       {connectionBooks && (

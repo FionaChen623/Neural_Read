@@ -32,7 +32,9 @@ export function KanbanView({
       book.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
       book.author?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       book.tags?.some((tag) => tag.toLowerCase().includes(searchTerm.toLowerCase())) ||
-      book.source?.toLowerCase().includes(searchTerm.toLowerCase());
+      book.source?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      book.summary?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      book.details?.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesCategory = activeCategory === 'all' || book.category === activeCategory;
     return matchesSearch && matchesCategory;
   });

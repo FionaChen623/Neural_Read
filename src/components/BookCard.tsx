@@ -46,9 +46,9 @@ export function BookCard({ book, onClick, selected, categoryRecord }: BookCardPr
         </div>
       </div>
 
-      {book.inspiration && (
+      {book.summary && (
         <p className="text-sm text-morandi-textLight mt-3 line-clamp-2 leading-relaxed">
-          "{book.inspiration}"
+          "{book.summary}"
         </p>
       )}
 

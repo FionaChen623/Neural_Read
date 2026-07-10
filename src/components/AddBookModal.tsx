@@ -10,6 +10,7 @@ interface AddBookModalProps {
   categories: { name: string; color: string; key: Category }[];
   tagLibrary: string[];
   onUpdateTagLibrary: (tags: string[]) => void;
+  editBook?: Book | null;
 }
 
 export function AddBookModal({
@@ -19,31 +20,47 @@ export function AddBookModal({
   categories,
   tagLibrary,
   onUpdateTagLibrary,
+  editBook,
 }: AddBookModalProps) {
   const [title, setTitle] = useState('');
   const [author, setAuthor] = useState('');
   const [category, setCategory] = useState<Category>('other');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState('');
-  const [inspiration, setInspiration] = useState('');
+  const [summary, setSummary] = useState('');
+  const [details, setDetails] = useState('');
   const [readDate, setReadDate] = useState('');
   const [source, setSource] = useState('');
   const [showSuggestions, setShowSuggestions] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
+  const isEdit = !!editBook;
+
   useEffect(() => {
     if (isOpen) {
-      setTitle('');
-      setAuthor('');
-      setCategory(categories[0]?.key || 'other');
-      setSelectedTags([]);
+      if (editBook) {
+        setTitle(editBook.title || '');
+        setAuthor(editBook.author || '');
+        setCategory(editBook.category || (categories[0]?.key ?? 'other'));
+        setSelectedTags(editBook.tags || []);
+        setSummary(editBook.summary || '');
+        setDetails(editBook.details || '');
+        setReadDate(editBook.readDate || '');
+        setSource(editBook.source || '');
+      } else {
+        setTitle('');
+        setAuthor('');
+        setCategory(categories[0]?.key || 'other');
+        setSelectedTags([]);
+        setSummary('');
+        setDetails('');
+        setReadDate('');
+        setSource('');
+      }
       setTagInput('');
-      setInspiration('');
-      setReadDate('');
-      setSource('');
     }
-  }, [isOpen, categories]);
+  }, [isOpen, editBook, categories]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -94,22 +111,24 @@ export function AddBookModal({
     e.preventDefault();
     if (!title.trim()) return;
 
-    onSubmit({
-      id: Date.now().toString(),
+    const bookData: Book = {
+      id: editBook?.id || Date.now().toString(),
       title: title.trim(),
       author: author.trim() || undefined,
       category,
       tags: selectedTags.length > 0 ? selectedTags : undefined,
-      inspiration: inspiration.trim() || undefined,
+      summary: summary.trim() || undefined,
+      details: details.trim() || undefined,
       readDate: readDate || undefined,
       source: source.trim() || undefined,
-    });
+    };
 
+    onSubmit(bookData);
     onClose();
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="添加书籍">
+    <Modal isOpen={isOpen} onClose={onClose} title={isEdit ? '编辑书籍' : '添加书籍'}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="block text-sm text-morandi-text mb-1">
@@ -224,6 +243,32 @@ export function AddBookModal({
 
         <div>
           <label className="block text-sm text-morandi-text mb-1">
+            灵感与总结
+          </label>
+          <input
+            type="text"
+            value={summary}
+            onChange={(e) => setSummary(e.target.value)}
+            placeholder="一句话总结（可选）"
+            className="w-full px-3 py-2 bg-morandi-bg rounded-lg text-sm text-morandi-text border-none focus:outline-none focus:ring-2 focus:ring-morandi-accent/30"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm text-morandi-text mb-1">
+            具体内容与阐释
+          </label>
+          <textarea
+            value={details}
+            onChange={(e) => setDetails(e.target.value)}
+            placeholder="详细的笔记、感悟、阐释（可选）"
+            rows={4}
+            className="w-full px-3 py-2 bg-morandi-bg rounded-lg text-sm text-morandi-text border-none focus:outline-none focus:ring-2 focus:ring-morandi-accent/30 resize-none"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm text-morandi-text mb-1">
             来源与资料
           </label>
           <input
@@ -232,19 +277,6 @@ export function AddBookModal({
             onChange={(e) => setSource(e.target.value)}
             placeholder="记录内容的来源，比如某本书、某个资料（可选）"
             className="w-full px-3 py-2 bg-morandi-bg rounded-lg text-sm text-morandi-text border-none focus:outline-none focus:ring-2 focus:ring-morandi-accent/30"
-          />
-        </div>
-
-        <div>
-          <label className="block text-sm text-morandi-text mb-1">
-            灵感感悟
-          </label>
-          <textarea
-            value={inspiration}
-            onChange={(e) => setInspiration(e.target.value)}
-            placeholder="记录这本书带给你的感悟（可选）"
-            rows={3}
-            className="w-full px-3 py-2 bg-morandi-bg rounded-lg text-sm text-morandi-text border-none focus:outline-none focus:ring-2 focus:ring-morandi-accent/30 resize-none"
           />
         </div>
 
@@ -272,7 +304,7 @@ export function AddBookModal({
             type="submit"
             className="flex-1 px-4 py-2 bg-morandi-accent text-white rounded-lg text-sm hover:bg-morandi-accentDark transition-colors"
           >
-            添加
+            {isEdit ? '保存' : '添加'}
           </button>
         </div>
       </form>

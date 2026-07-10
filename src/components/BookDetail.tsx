@@ -1,4 +1,4 @@
-import { X, BookOpen, Calendar, Tag, Link2, Link as LinkIcon } from 'lucide-react';
+import { X, BookOpen, Calendar, Tag, Link2, Link as LinkIcon, Pencil, Trash2 } from 'lucide-react';
 import type { Book, Connection } from '@/types';
 import type { CategoryInfo } from '@/types';
 
@@ -8,10 +8,19 @@ interface BookDetailProps {
   books: Book[];
   onClose: () => void;
   categoryRecord: Record<string, CategoryInfo>;
+  onEdit: (book: Book) => void;
+  onDelete: (id: string) => void;
 }
 
-export function BookDetail({ book, connections, books, onClose, categoryRecord }: BookDetailProps) {
+export function BookDetail({ book, connections, books, onClose, categoryRecord, onEdit, onDelete }: BookDetailProps) {
   const category = categoryRecord[book.category];
+
+  const handleDelete = () => {
+    const confirmed = window.confirm('确定要删除这本书吗？关联也会一并删除。');
+    if (confirmed) {
+      onDelete(book.id);
+    }
+  };
   const relatedConnections = connections.filter(
     (c) => c.from === book.id || c.to === book.id
   );
@@ -38,12 +47,28 @@ export function BookDetail({ book, connections, books, onClose, categoryRecord }
             )}
           </div>
         </div>
-        <button
-          onClick={onClose}
-          className="p-2 hover:bg-morandi-accent/20 rounded-lg transition-colors"
-        >
-          <X size={20} className="text-morandi-textLight" />
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            onClick={() => onEdit(book)}
+            className="p-2 hover:bg-morandi-accent/20 rounded-lg transition-colors"
+            title="编辑"
+          >
+            <Pencil size={18} className="text-morandi-textLight" />
+          </button>
+          <button
+            onClick={handleDelete}
+            className="p-2 hover:bg-red-100 rounded-lg transition-colors"
+            title="删除"
+          >
+            <Trash2 size={18} className="text-red-400" />
+          </button>
+          <button
+            onClick={onClose}
+            className="p-2 hover:bg-morandi-accent/20 rounded-lg transition-colors"
+          >
+            <X size={20} className="text-morandi-textLight" />
+          </button>
+        </div>
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
@@ -74,10 +99,20 @@ export function BookDetail({ book, connections, books, onClose, categoryRecord }
           </div>
         )}
 
-        {book.inspiration && (
+        {book.summary && (
+          <div className="bg-morandi-accent/10 rounded-xl p-4">
+            <h3 className="text-sm font-medium text-morandi-accent mb-2">灵感与总结</h3>
+            <p className="text-sm text-morandi-text leading-relaxed italic">
+              "{book.summary}"
+            </p>
+          </div>
+        )}
+
+        {book.details && (
           <div className="bg-morandi-bg rounded-xl p-4">
-            <p className="text-sm text-morandi-text italic leading-relaxed">
-              "{book.inspiration}"
+            <h3 className="text-sm font-medium text-morandi-text mb-2">具体内容与阐释</h3>
+            <p className="text-sm text-morandi-textLight leading-relaxed whitespace-pre-wrap">
+              {book.details}
             </p>
           </div>
         )}

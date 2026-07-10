@@ -6,7 +6,8 @@ export interface Book {
   author?: string;
   category: Category;
   tags?: string[];
-  inspiration?: string;
+  summary?: string;
+  details?: string;
   readDate?: string;
   source?: string;
 }
