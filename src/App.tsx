@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useEffect } from 'react';
 import { LayoutGrid, Network, BookOpen, Settings } from 'lucide-react';
 import { KanbanView } from './components/KanbanView';
 import { GraphView } from './components/GraphView';
@@ -6,24 +6,91 @@ import { BookDetail } from './components/BookDetail';
 import { AddBookModal } from './components/AddBookModal';
 import { AddConnectionModal } from './components/AddConnectionModal';
 import { CategoryManager } from './components/CategoryManager';
-import { useLocalStorage } from './hooks/useLocalStorage';
 import type { Book, Connection, CategoryInfo } from './types';
 import { mockBooks, mockConnections, categoryInfo, initialTagLibrary } from './data/mockData';
 
 type ViewMode = 'kanban' | 'graph';
 
+const STORAGE_KEYS = {
+  BOOKS: 'my-books-v2',
+  CONNECTIONS: 'my-connections-v2',
+  CATEGORIES: 'my-categories-v2',
+  TAGS: 'my-tags-v2',
+};
+
+function loadFromStorage<T>(key: string, defaultValue: T): T {
+  try {
+    const item = window.localStorage.getItem(key);
+    return item ? JSON.parse(item) : defaultValue;
+  } catch {
+    return defaultValue;
+  }
+}
+
+function saveToStorage<T>(key: string, value: T): void {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch (error) {
+    console.error('Failed to save to localStorage:', error);
+  }
+}
+
 function App() {
-  const [books, setBooks] = useLocalStorage<Book[]>('my-books', mockBooks);
-  const [connections, setConnections] = useLocalStorage<Connection[]>('my-connections', mockConnections);
+  const [books, setBooksState] = useState<Book[]>(() => loadFromStorage(STORAGE_KEYS.BOOKS, mockBooks));
+  const [connections, setConnectionsState] = useState<Connection[]>(() => loadFromStorage(STORAGE_KEYS.CONNECTIONS, mockConnections));
   const [viewMode, setViewMode] = useState<ViewMode>('kanban');
   const [selectedBook, setSelectedBook] = useState<Book | null>(null);
   const [isAddBookModalOpen, setIsAddBookModalOpen] = useState(false);
   const [isAddConnectionModalOpen, setIsAddConnectionModalOpen] = useState(false);
   const [connectionBooks, setConnectionBooks] = useState<[Book, Book] | null>(null);
   const [editingBook, setEditingBook] = useState<Book | null>(null);
-  const [categories, setCategories] = useLocalStorage<CategoryInfo[]>('my-categories', Object.values(categoryInfo));
-  const [tagLibrary, setTagLibrary] = useLocalStorage<string[]>('my-tags', initialTagLibrary);
+  const [categories, setCategoriesState] = useState<CategoryInfo[]>(() => loadFromStorage(STORAGE_KEYS.CATEGORIES, Object.values(categoryInfo)));
+  const [tagLibrary, setTagLibraryState] = useState<string[]>(() => loadFromStorage(STORAGE_KEYS.TAGS, initialTagLibrary));
   const [isCategoryManagerOpen, setIsCategoryManagerOpen] = useState(false);
+
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.BOOKS, books);
+  }, [books]);
+
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.CONNECTIONS, connections);
+  }, [connections]);
+
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.CATEGORIES, categories);
+  }, [categories]);
+
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.TAGS, tagLibrary);
+  }, [tagLibrary]);
+
+  const setBooks = useCallback((value: Book[] | ((prev: Book[]) => Book[])) => {
+    setBooksState(prev => {
+      const newValue = typeof value === 'function' ? value(prev) : value;
+      return newValue;
+    });
+  }, []);
+
+  const setConnections = useCallback((value: Connection[] | ((prev: Connection[]) => Connection[])) => {
+    setConnectionsState(prev => {
+      const newValue = typeof value === 'function' ? value(prev) : value;
+      return newValue;
+    });
+  }, []);
+
+  const setCategories = useCallback((value: CategoryInfo[] | ((prev: CategoryInfo[]) => CategoryInfo[])) => {
+    setCategoriesState(prev => {
+      const newValue = typeof value === 'function' ? value(prev) : value;
+      return newValue;
+    });
+  }, []);
+
+  const setTagLibrary = useCallback((value: string[] | ((prev: string[]) => string[])) => {
+    setTagLibraryState(prev => {
+      const newValue = typeof value === 'function' ? value(prev) : value;
+      return newValue;
+    });
+  }, []);
 
   const categoryRecord = useMemo(() => {
     const record: Record<string, CategoryInfo> = {};
@@ -50,7 +117,7 @@ function App() {
         return newTags;
       });
     }
-  }, []);
+  }, [setBooks, setTagLibrary]);
 
   const handleEditBook = useCallback((book: Book) => {
     setBooks((prev) => prev.map((b) => (b.id === book.id ? book : b)));
@@ -64,24 +131,24 @@ function App() {
         return newTags;
       });
     }
-  }, []);
+  }, [setBooks, setTagLibrary]);
 
   const handleDeleteBook = useCallback((id: string) => {
     setBooks((prev) => prev.filter((b) => b.id !== id));
     setConnections((prev) => prev.filter((c) => c.from !== id && c.to !== id));
     setSelectedBook(null);
-  }, []);
+  }, [setBooks, setConnections]);
 
   const handleUpdateCategories = useCallback((newCategories: CategoryInfo[]) => {
     setCategories(newCategories);
-  }, []);
+  }, [setCategories]);
 
   const handleDeleteCategory = useCallback((key: string) => {
     setCategories((prev) => prev.filter((c) => c.key !== key));
     setBooks((prev) =>
       prev.map((b) => (b.category === key ? { ...b, category: 'other' } : b))
     );
-  }, []);
+  }, [setCategories, setBooks]);
 
   const handleAddConnection = useCallback((fromId: string, toId: string) => {
     const fromBook = books.find((b) => b.id === fromId);
@@ -95,7 +162,7 @@ function App() {
   const handleCreateConnection = useCallback((connection: Connection) => {
     setConnections((prev) => [...prev, connection]);
     setConnectionBooks(null);
-  }, []);
+  }, [setConnections]);
 
   return (
     <div className="min-h-screen bg-morandi-bg">
